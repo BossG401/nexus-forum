@@ -46,7 +46,7 @@ npm install
 #   GITHUB_CLIENT_ID=...
 #   GITHUB_CLIENT_SECRET=...
 #   NEXTAUTH_SECRET=...
-#   UPLOADTHING_SECRET=...
+#   UPLOADTHING_TOKEN=...
 
 # 4. 推送数据库结构
 npx prisma generate
@@ -56,6 +56,8 @@ npx prisma db push
 npm run dev
 # → http://localhost:3000
 ```
+
+> ⚠️ **环境变量的值不要带引号** —— 直接写 `KEY=value`，不要写成 `KEY='value'` 或 `KEY="value"`。Next.js 不会去掉引号，会把它当成值的一部分。尤其 UploadThing 控制台复制出来的格式是 `UPLOADTHING_TOKEN='...'`，**粘贴时务必删掉首尾单引号**（Vercel 后台填值同理），否则上传会报 `Missing token`。
 
 ### 注册与登录
 

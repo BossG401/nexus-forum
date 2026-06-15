@@ -30,8 +30,8 @@
 | **Component Kit** | shadcn/ui | latest | Headless Radix primitives styled with Tailwind |
 | **Icons** | Lucide React | latest | Consistent icon system (290+ icons) |
 | **ORM** | Prisma | 7 | Type-safe database queries, migrations, schema management |
-| **Database** | SQLite (via better-sqlite3) | — | Zero-config local database, file-based (`dev.db`) |
-| **Auth** | NextAuth.js | v4.24 | JWT sessions, GitHub + Credentials providers, Prisma adapter |
+| **Database** | PostgreSQL (Neon) | — | Serverless Postgres via `@prisma/adapter-pg` + `pg` Pool, `sslmode=verify-full` |
+| **Auth** | NextAuth.js | v4.24 | JWT sessions, GitHub OAuth + email/password (Credentials) providers, Prisma adapter |
 | **Language** | TypeScript | 5.x | End-to-end type safety from DB schema to UI props |
 
 ---
@@ -41,8 +41,7 @@
 ```
 nexus-forum/
 ├── prisma/
-│   ├── schema.prisma              # Database schema: User, Post, Comment, Vote, Account, Session
-│   └── dev.db                     # SQLite database file (gitignored)
+│   └── schema.prisma              # Database schema: User, Post, Comment, Vote, Account, Session
 │
 ├── src/
 │   ├── app/                       # Next.js App Router (file-system routing)
@@ -98,7 +97,7 @@ nexus-forum/
 │   │
 │   ├── lib/                       # Utilities & configuration
 │   │   ├── auth.ts                # NextAuth v4 config (providers, callbacks, adapter)
-│   │   ├── prisma.ts              # Prisma client singleton with SQLite adapter
+│   │   ├── prisma.ts              # Prisma client singleton with Neon pg adapter
 │   │   ├── types.ts               # TypeScript interfaces (Post, Comment, UserStats, Category, etc.)
 │   │   ├── mappers.ts             # Prisma DB models → UI types (timeAgo, mapPrismaPost, etc.)
 │   │   └── utils.ts               # shadcn cn() utility (Tailwind class merging)
@@ -150,13 +149,13 @@ nexus-forum/
 2. Initialized shadcn/ui with the "New York" style and Slate base color
 3. Installed shadcn components: `button`, `card`, `badge`, `input`, `separator`, `avatar`, `dropdown-menu`, `sheet`, `scroll-area`, `tooltip`, `skeleton`
 4. Installed Lucide React for icons
-5. Installed Prisma with `@prisma/adapter-better-sqlite3` for SQLite support
+5. Installed Prisma with `@prisma/adapter-pg` + `pg` for PostgreSQL (Neon) support
 6. Installed NextAuth v4 with `@next-auth/prisma-adapter`
 
 **Why this stack**:
 - **Next.js App Router** gives us React Server Components (zero client JS for data fetching) and Server Actions (mutations without API routes)
 - **shadcn/ui** gives beautifully styled, accessible components that we control (no npm dependency — source is in our repo)
-- **Prisma + SQLite** gives type-safe database access with zero configuration — no Docker, no cloud DB. The schema is the single source of truth
+- **Prisma + PostgreSQL (Neon)** gives type-safe database access against serverless Postgres. The schema is the single source of truth, synced with `prisma db push` (no migrations)
 - **NextAuth v4** with JWT strategy avoids database session lookups on every request
 
 ---
@@ -241,7 +240,7 @@ nexus-forum/
 
 ---
 
-### Phase 5: Database (Prisma/SQLite) & Authentication (NextAuth)
+### Phase 5: Database (Prisma/PostgreSQL) & Authentication (NextAuth)
 
 **Goal**: Set up the real data layer and user authentication.
 
@@ -302,24 +301,40 @@ model Vote {
 
 #### Prisma Client Setup (`src/lib/prisma.ts`)
 ```typescript
-import { PrismaClient } from "../generated/prisma/client"
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3"
+import { PrismaClient } from "@/generated/prisma/client"
+import { Pool } from "pg"
+import { PrismaPg } from "@prisma/adapter-pg"
 
-const adapter = new PrismaBetterSqlite3({ url: "file:./dev.db" })
-const globalForPrisma = globalThis as unknown as { prisma: PrismaClient }
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter })
+// Neon connection string; force sslmode=verify-full to avoid pg v9 SSL deprecation warnings
+const url = new URL(process.env.POSTGRES_PRISMA_URL!)
+url.searchParams.set("sslmode", "verify-full")
+
+const prismaClientSingleton = () => {
+  const pool = new Pool({
+    connectionString: url.toString(),
+    max: 5,                          // enough for concurrent OAuth callbacks
+    idleTimeoutMillis: 10_000,       // release before Neon's idle timeout
+    connectionTimeoutMillis: 30_000, // headroom for Neon cold starts
+    keepAlive: true,
+  })
+  return new PrismaClient({ adapter: new PrismaPg(pool) })
+}
+
+const globalForPrisma = globalThis as unknown as { __prisma?: ReturnType<typeof prismaClientSingleton> }
+export const prisma = globalForPrisma.__prisma ?? prismaClientSingleton()
+if (process.env.NODE_ENV !== "production") globalForPrisma.__prisma = prisma
 ```
 
 **Key detail**: The singleton pattern (`globalForPrisma`) prevents multiple PrismaClient instances during Next.js hot reloads in development.
 
 #### Authentication (`src/lib/auth.ts`)
 - **GitHub Provider**: OAuth with client ID/secret from environment
-- **Credentials Provider** ("Demo Login"): Finds or creates a user by summoner name — for local testing without OAuth
-- **JWT Strategy**: Session data encoded in a signed JWT cookie — no database lookup per request
+- **Credentials Provider** (email + password): Looks up the user by email and verifies the bcrypt password hash via `verifyPassword` (`src/lib/password.ts`); returns `null` for unknown users or OAuth-only accounts (where `password` is `null`). Registration is handled separately by the `registerUser` server action (`src/actions/auth.ts`).
+- **JWT Strategy**: Session data encoded in a signed JWT cookie — no database lookup per request (also required for Credentials to work alongside the Prisma adapter)
 - **Callbacks**:
   - `jwt()`: Stores `user.id` in the JWT token
   - `session()`: Copies `token.sub` (user ID) to `session.user.id`
-- **Critical fix**: Removed `pages: { signIn: "/" }` which was routing `signIn()` back to the homepage instead of NextAuth's built-in sign-in page
+- **Custom sign-in page**: `pages: { signIn: "/login" }` routes `signIn()` (called with no provider) to the custom `/login` page rendering `AuthForm`. (An earlier version mistakenly set this to `"/"`, which looped back to the homepage — pointing it at a real page is the fix.)
 
 #### AuthProvider
 ```typescript
@@ -332,9 +347,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 ```
 
 **Why this architecture**:
-- **Prisma adapter for SQLite**: Using `@prisma/adapter-better-sqlite3` gives us a synchronous, fast, file-based database — perfect for development
+- **Prisma adapter for Postgres**: `@prisma/adapter-pg` with a `pg` Pool connects to Neon's serverless Postgres; the pool is tuned for Neon (small `max`, short idle timeout, generous connect timeout for cold starts, `keepAlive`)
 - **JWT sessions**: Faster than database sessions (no query per request), stateless, and sufficient for our use case
-- **Credentials provider**: Enables "Demo Login" for quick testing — creates a user with `Challenger` rank and `IONIA` server as defaults
+- **Credentials provider**: Email + password login against the bcrypt-hashed `User.password`. New accounts are created by the `registerUser` action, which seeds `Challenger` rank and `IONIA` server as defaults (editable later in Settings)
 - **Session callback**: Adding `user.id` to the session is essential — every server action needs to know WHO is making the request
 
 ---
@@ -671,7 +686,8 @@ await votePost(postId, "upvote")
 ### NextAuth Session Flow
 
 ```
-1. User clicks "Demo Login" → NextAuth creates/verifies user
+1. User submits the /login form (email + password) → NextAuth verifies credentials
+   (registration via registerUser creates the account first, then auto-logs-in)
 2. NextAuth issues a JWT cookie containing { sub: userId }
 3. In Server Components: getServerSession(authOptions) reads the cookie
    and decodes the JWT — no database query needed
@@ -713,40 +729,39 @@ cd nexus-forum
 # 2. Install dependencies
 npm install
 
-# 3. Push the Prisma schema to SQLite (creates dev.db)
-npx prisma db push
-
-# 4. Generate the Prisma client
-npx prisma generate
-
-# 5. Set up environment variables
+# 3. Set up environment variables
 # Create a .env file with:
+#   POSTGRES_PRISMA_URL=postgresql://USER:PASSWORD@ep-...c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=verify-full
 #   GITHUB_CLIENT_ID=your_github_oauth_client_id
 #   GITHUB_CLIENT_SECRET=your_github_oauth_client_secret
 #   NEXTAUTH_SECRET=your_random_secret_string
 #   NEXTAUTH_URL=http://localhost:3000
 #
 # For local dev without GitHub OAuth, you can leave GITHUB_* empty
-# and use the "Demo Login" credentials provider instead.
+# and register an email + password account at /login instead.
 
-# 6. Start the dev server
+# 4. Generate the Prisma client and push the schema to your Neon database
+npx prisma generate
+npx prisma db push
+
+# 5. Start the dev server
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### First Login
-1. Click **Connect** in the top-right navbar
-2. On the NextAuth sign-in page, enter any summoner name in the "Demo Login" field
-3. Click "Sign in with Demo Login"
-4. You're now authenticated — the RightPanel unlocks and you can create posts, comment, and vote
+
+1. Click **登录** in the top-right navbar (routes to `/login`)
+2. On the **注册** tab, enter a summoner name + email + password, then submit — you're auto-logged-in. (Already have an account? Use the **登录** tab. Prefer OAuth? Click **使用 GitHub 继续**.)
+3. You're now authenticated — the RightPanel unlocks and you can create posts, comment, and vote
 
 ### Common Commands
 
 ```bash
 npm run dev          # Start development server
 npx prisma studio    # Open Prisma database GUI (browse/edit data)
-npx prisma db push   # Sync schema changes to SQLite
+npx prisma db push   # Sync schema changes to Neon Postgres
 npx tsc --noEmit     # TypeScript type-check without emitting files
 ```
 
