@@ -71,7 +71,7 @@ export function RightPanel({ userStats, className }: RightPanelProps) {
               关联账号即可查看段位、战绩与英雄历史。
             </p>
             <button
-              onClick={() => signIn("github")}
+              onClick={() => signIn()}
               className="mt-5 h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
               登录

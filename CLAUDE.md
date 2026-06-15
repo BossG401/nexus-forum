@@ -170,16 +170,20 @@ Kept animations (clean, no skew/glitch): `.animate-fade-in`, `.animate-fade-in-u
 
 NextAuth v4 with two providers:
 - **GitHub OAuth** — requires `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` env vars
-- **体验登录 (Demo Login)** (Credentials) — finds or creates a user by summoner name, auto-fills LoL defaults (Challenger / IONIA). For local dev/testing.
+- **账号登录 (Credentials)** — email + password login. `authorize` in `src/lib/auth.ts` looks up the user by email and verifies the bcrypt hash via `verifyPassword` (`src/lib/password.ts`); returns `null` for unknown users or OAuth accounts (where `password` is `null`).
 
-Session strategy is JWT. The `session` callback only copies `token.sub` → `session.user.id`. The JWT does not carry name/image/rank — those must be fetched from the database on each request.
+**Registration**: `registerUser` server action (`src/actions/auth.ts`) validates name/email/password, rejects duplicate emails, hashes the password with `hashPassword` (bcryptjs, cost 12), then `prisma.user.create`s the account (seeding the same LoL defaults — Challenger / IONIA — editable later in Settings). The `User.password` column (`prisma/schema.prisma`) is nullable: GitHub/OAuth users have no password.
+
+Session strategy is JWT (required for the Credentials provider to work alongside `PrismaAdapter` — the adapter only persists sessions under the `database` strategy). The `session` callback only copies `token.sub` → `session.user.id`. The JWT does not carry name/image/rank — those must be fetched from the database on each request.
 
 `src/app/api/auth/[...nextauth]/route.ts` re-exports the handler from `src/lib/auth.ts`.
 
 ### Auth UI Components
 
 - `src/components/auth/AuthProvider.tsx` — wraps app in `SessionProvider` from `next-auth/react`
-- `Navbar.tsx` holds the auth UI inline: a skeleton while `status === "loading"`, a `DropdownMenu` (avatar → Profile/Settings/Sign out) when logged in, and an outline "Sign in" button (`signIn()`) when logged out. There are no separate `LoginButton`/`UserMenu` components.
+- `src/app/login/page.tsx` — the custom sign-in page (set via `pages.signIn` in `authOptions`). Redirects to `/` if already authenticated; renders `<AuthForm>` inside a `<Suspense>` boundary (required because `AuthForm` reads `useSearchParams` for `callbackUrl`).
+- `src/components/auth/AuthForm.tsx` — client component with a 登录 / 注册 tab toggle. Login tab calls `signIn("credentials", { redirect: false })`; register tab calls `registerUser` then auto-logs-in with the same credentials. Also has a GitHub button (inline SVG — lucide has no `Github` icon in this version).
+- `Navbar.tsx` holds the logged-in auth UI inline: a skeleton while `status === "loading"`, and a `DropdownMenu` (avatar → Profile/Settings/Sign out) when logged in. When logged out, the "登录" button calls `signIn()` (no provider), which routes to `/login` via `pages.signIn`. The same `signIn()` entry point is used in `RightPanel.tsx` and `CommentInput.tsx`; protected pages (`settings`, `profile`) `redirect("/login")`. There are no separate `LoginButton`/`UserMenu` components.
 
 ### Theme Components
 

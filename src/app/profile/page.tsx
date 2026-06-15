@@ -21,9 +21,9 @@ const rankStyles: Record<string, string> = {
 }
 
 export default async function ProfilePage() {
-  const session = await getServerSession(authOptions); if (!session?.user?.id) redirect("/api/auth/signin")
+  const session = await getServerSession(authOptions); if (!session?.user?.id) redirect("/login")
   const dbUser = await prisma.user.findUnique({ where: { id: session.user.id }, include: { posts: { include: { author: true }, orderBy: { createdAt: "desc" } } } })
-  if (!dbUser) redirect("/api/auth/signin")
+  if (!dbUser) redirect("/login")
   const mappedPosts = dbUser.posts.map(mapPrismaPost)
 
   return (

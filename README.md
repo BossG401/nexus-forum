@@ -57,9 +57,15 @@ npm run dev
 # → http://localhost:3000
 ```
 
-### 体验登录
+### 注册与登录
 
-未配置 GitHub OAuth 时，可使用 **"体验登录"**（Credentials 方式），输入召唤师名称即可进入。
+访问 `/login`，在同一页面用 tab 切换 **登录 / 注册**：
+
+- **注册**：填写召唤师名称 + 邮箱 + 密码，提交后自动登录（密码以 bcrypt 哈希存储，明文不落库）。
+- **登录**：用注册的邮箱 + 密码登录。
+- 也可点击 **「使用 GitHub 继续」** 走 GitHub OAuth（需配置 `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`）。
+
+未登录访问 `/submit`、`/settings`、`/profile` 等受保护页面会自动跳转到 `/login`。
 
 ---
 
@@ -72,7 +78,7 @@ npm run dev
 | **样式** | Tailwind CSS v4 + `tw-animate-css` |
 | **UI 库** | shadcn/ui（New York 风格） |
 | **图标** | Lucide React |
-| **认证** | NextAuth v4（GitHub + 体验登录） |
+| **认证** | NextAuth v4（GitHub OAuth + 邮箱密码注册/登录，bcryptjs 哈希） |
 | **数据库** | PostgreSQL（Neon 托管） |
 | **ORM** | Prisma 7 + `@prisma/adapter-pg` |
 | **文件上传** | UploadThing |
@@ -91,6 +97,7 @@ nexus-forum/
 │   │   ├── layout.tsx             # 三栏根布局（服务端组件）
 │   │   ├── page.tsx               # 首页帖子流（无限滚动）
 │   │   ├── globals.css            # 主题：语义化 token，亮/暗双模式
+│   │   ├── login/page.tsx         # 登录 / 注册页（账号密码 + GitHub）
 │   │   ├── submit/page.tsx        # 发布帖子
 │   │   ├── post/[id]/page.tsx     # 帖子详情 + 评论区
 │   │   ├── profile/page.tsx       # 个人主页 + 设置入口
@@ -99,17 +106,18 @@ nexus-forum/
 │   │   ├── patches/page.tsx       # 版本公告分类
 │   │   ├── trending/page.tsx      # 热门帖子（按点赞排序）
 │   │   └── api/auth/[...nextauth]/ # NextAuth 路由
-│   ├── actions/                   # 服务端操作（评论、帖子、用户、投票）
+│   ├── actions/                   # 服务端操作（评论、帖子、用户、投票、注册）
 │   ├── components/
 │   │   ├── layout/                # 导航栏、侧边栏、右侧面板、侧边栏客户端
-│   │   ├── auth/                  # 认证 Provider
+│   │   ├── auth/                  # 认证 Provider + 登录/注册表单（AuthForm）
 │   │   ├── feed/                  # 帖子卡片、帖子流、无限滚动、投票按钮、
 │   │   │                          #   评论卡片、评论输入、评论区、发帖表单
 │   │   ├── theme/                 # 主题 Provider、主题切换按钮
 │   │   └── ui/                    # shadcn/ui 基础组件
 │   ├── lib/
 │   │   ├── prisma.ts              # 数据库客户端（Neon，sslmode=verify-full）
-│   │   ├── auth.ts                # NextAuth 配置（GitHub + 体验登录）
+│   │   ├── auth.ts                # NextAuth 配置（GitHub + 邮箱密码登录）
+│   │   ├── password.ts            # bcrypt 哈希（hashPassword / verifyPassword）
 │   │   ├── labels.ts              # tagLabel() / rankLabel() 汉化映射
 │   │   ├── mappers.ts             # Prisma → UI 类型转换 + timeAgo()
 │   │   ├── types.ts               # TypeScript 接口定义
@@ -157,6 +165,14 @@ Tailwind v4 语义化双主题 token 系统，定义在 `src/app/globals.css`。
 ---
 
 ## 版本历史
+
+### v1.3 — 账号注册 + 密码登录
+
+- ✅ 新增邮箱 + 密码 **注册**（`registerUser` 服务端操作，bcryptjs 哈希，cost 12）
+- ✅ 凭据登录改为校验密码，替换原无密码「体验登录」自动建号
+- ✅ 新增统一登录页 `/login`（登录 / 注册 tab 切换 + GitHub 按钮）
+- ✅ `User` 模型新增可空 `password` 字段（GitHub/OAuth 用户为 null）
+- ✅ 所有登录入口统一经 `pages.signIn` 跳转 `/login`
 
 ### v1.2 — 汉化 + 基础设施修复
 

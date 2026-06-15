@@ -3,6 +3,7 @@ import GithubProvider from "next-auth/providers/github"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
 import { prisma } from "./prisma"
+import { verifyPassword } from "./password"
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -11,32 +12,24 @@ export const authOptions: NextAuthOptions = {
       clientId: process.env.GITHUB_CLIENT_ID ?? "",
       clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
     }),
-    // Dummy credentials provider for testing without OAuth
+    // 账号登录：校验邮箱 + 密码。注册见 src/actions/auth.ts。
     CredentialsProvider({
-      name: "体验登录",
+      name: "账号登录",
       credentials: {
-        username: { label: "召唤师名称", type: "text", placeholder: "Hide on bush" },
+        email: { label: "邮箱", type: "email", placeholder: "you@example.com" },
+        password: { label: "密码", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.username) return null
+        if (!credentials?.email || !credentials?.password) return null
 
-        // Find or create a demo user — for testing / local dev only
-        let user = await prisma.user.findFirst({
-          where: { name: credentials.username },
+        const user = await prisma.user.findUnique({
+          where: { email: credentials.email.trim().toLowerCase() },
         })
+        // 无此用户，或该用户是 OAuth 账号（password 为 null）→ 拒绝
+        if (!user?.password) return null
 
-        if (!user) {
-          user = await prisma.user.create({
-            data: {
-              name: credentials.username,
-              email: `${credentials.username.replace(/\s+/g, "_").toLowerCase()}@nexus.local`,
-              image: "/avatars/faker.png",
-              lolRank: "Challenger",
-              lp: 1234,
-              server: "IONIA",
-            },
-          })
-        }
+        const ok = await verifyPassword(credentials.password, user.password)
+        if (!ok) return null
 
         return {
           id: user.id,
@@ -47,6 +40,9 @@ export const authOptions: NextAuthOptions = {
       },
     }),
   ],
+  pages: {
+    signIn: "/login",
+  },
   session: {
     strategy: "jwt",
   },

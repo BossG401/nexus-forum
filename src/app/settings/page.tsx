@@ -10,8 +10,8 @@ const REGIONS = ["KR", "NA", "EUW", "EUNE", "CN", "VN", "JP", "BR", "LAN", "LAS"
 const RANKS = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Diamond", "Master", "Grandmaster", "Challenger"]
 
 export default async function SettingsPage() {
-  const session = await getServerSession(authOptions); if (!session?.user?.id) redirect("/api/auth/signin")
-  const dbUser = await prisma.user.findUnique({ where: { id: session.user.id } }); if (!dbUser) redirect("/api/auth/signin")
+  const session = await getServerSession(authOptions); if (!session?.user?.id) redirect("/login")
+  const dbUser = await prisma.user.findUnique({ where: { id: session.user.id } }); if (!dbUser) redirect("/login")
   return (
     <div className="max-w-2xl animate-fade-in-up">
       <Link
