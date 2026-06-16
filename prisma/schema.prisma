@@ -67,6 +67,9 @@ model User {
   posts         Post[]
   comments      Comment[]
   votes         Vote[]
+  // ... existing fields ...
+  notifications          Notification[] @relation("NotificationReceiver")
+  triggeredNotifications  Notification[] @relation("NotificationActor")
 }
 
 model Post {
@@ -88,6 +91,7 @@ model Post {
 
   comments Comment[]
   votes    Vote[]
+  notifications Notification[]
 }
 
 model Comment {
@@ -101,6 +105,8 @@ model Comment {
 
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId String
+
+  notifications Notification[] 
 }
 
 model Vote {
@@ -115,4 +121,26 @@ model Vote {
   postId String
 
   @@unique([userId, postId])
+}
+model Notification {
+  id        String  @id @default(cuid())
+  type      String  //"COMMENT" | "VOTE"
+  message   String  //预计算的通知文本，如“张三评论了你的帖子《xxx》”
+  read      Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  //通知接受者
+  userId  String
+  user    User    @relation("NotificationReceiver",fields: [userId],references:[id],onDelete:Cascade)
+
+  //触发者
+  actorId   String
+  actor     User  @relation("NotificationActor",fields: [actorId], references:[id],onDelete:Cascade)
+
+  //关联内容（可选，用于跳转）
+  postId    String?
+  post      Post?  @relation(fields: [postId], references: [id],onDelete: SetNull)
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
+
 }

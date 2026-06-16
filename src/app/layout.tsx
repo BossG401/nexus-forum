@@ -63,6 +63,14 @@ export default async function RootLayout({
   }
   const userStats = deriveUserStats(dbUser)
 
+  // 查询未读通知数（未登录时为 0）
+  const unreadCount =
+    session?.user?.id
+      ? await prisma.notification.count({
+          where: { userId: session.user.id, read: false },
+        })
+      : 0
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -82,7 +90,7 @@ export default async function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <TooltipProvider>
-              <Navbar categories={categories} userStats={userStats} />
+              <Navbar categories={categories} userStats={userStats} unreadCount={unreadCount} />
 
               <div className="relative z-10 pt-14 grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_320px] min-h-screen">
                 <div className="hidden lg:block sticky top-14 h-[calc(100vh-56px)] overflow-hidden">

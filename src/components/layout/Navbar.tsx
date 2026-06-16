@@ -22,13 +22,15 @@ import { cn } from "@/lib/utils"
 import { rankLabel } from "@/lib/labels"
 import type { Category, UserStats } from "@/lib/types"
 import { Sidebar } from "./Sidebar"
+import { NotificationPanel } from "@/components/notification/NotificationPanel"
 
 interface NavbarProps {
   categories: Category[]
   userStats: UserStats
+  unreadCount: number   //
 }
 
-export function Navbar({ categories, userStats }: NavbarProps) {
+export function Navbar({ categories, userStats ,unreadCount}: NavbarProps) {
   const pathname = usePathname()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -127,10 +129,7 @@ export function Navbar({ categories, userStats }: NavbarProps) {
 
           <ThemeToggle />
 
-          <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground">
-            <Bell size={18} />
-            <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary" />
-          </Button>
+          <NotificationPanel unreadCount={unreadCount} />
 
           {status === "loading" ? (
             <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />

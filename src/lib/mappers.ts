@@ -1,4 +1,4 @@
-import type { Post, Comment, PostRank } from "@/lib/types"
+import type { Post, Comment, PostRank, NotificationItem } from "@/lib/types"
 
 // ── 相对时间格式化（中文无复数，逻辑更简单）──
 function timeAgo(date: Date): string {
@@ -75,6 +75,29 @@ interface PrismaCommentInput {
   createdAt: Date
   postId: string
   author: PrismaAuthor
+}
+
+// ── Prisma Notification → UI NotificationItem ──
+interface PrismaNotificationInput {
+  id: string
+  type: string
+  message: string
+  read: boolean
+  createdAt: Date
+  postId: string | null
+  actor: PrismaAuthor
+}
+
+export function mapPrismaNotification(n: PrismaNotificationInput): NotificationItem {
+  return {
+    id: n.id,
+    type: n.type.toLowerCase() as NotificationItem["type"],
+    message: n.message,
+    read: n.read,
+    createdAt: timeAgo(new Date(n.createdAt)),
+    actor: mapAuthor(n.actor),
+    postId: n.postId ?? null,
+  }
 }
 
 export function mapPrismaComment(c: PrismaCommentInput): Comment {

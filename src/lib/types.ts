@@ -95,3 +95,17 @@ export interface Comment {
   createdAt: string
   upvotes: number
 }
+
+// --- Notification ---
+export interface NotificationItem {
+  id: string
+  type: "comment" | "vote"
+  message: string
+  read: boolean
+  createdAt: string //相对时间字符串，如 "5 minutes ago"
+  actor: {
+    name: string
+    avatarUrl: string
+  }
+  postId?: string  | null // 仅当 type 是 "comment" 或 "vote" 时存在
+}
