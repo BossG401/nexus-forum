@@ -10,6 +10,7 @@ export default async function EsportsPage() {
     where: { tag: "#Esports" },
     include: { author: true },
     orderBy: { createdAt: "desc" },
+    take: 50,
   })
 
   const session = await getServerSession(authOptions)

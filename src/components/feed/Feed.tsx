@@ -9,24 +9,31 @@ import { PostCard } from "./PostCard"
 interface FeedProps {
   posts: Post[]
   activeCategory?: string
+  /** 自定义标题，覆盖 activeCategory 自动推导的标题 */
+  title?: string
+  /** 自定义副标题 */
+  subtitle?: string
 }
 
-export function Feed({ posts, activeCategory }: FeedProps) {
+export function Feed({ posts, activeCategory, title, subtitle }: FeedProps) {
   const categoryLabel = activeCategory
     ? mockCategories.find((category) => category.id === activeCategory)?.name
     : null
+
+  const heading = title ?? (categoryLabel ? tagLabel(categoryLabel) : "全部讨论")
+  const sub = subtitle ?? (categoryLabel
+    ? `本分类共 ${posts.length} 篇帖子`
+    : "社区最新讨论")
 
   return (
     <section className="flex-1">
       <div className="mb-6 flex flex-col gap-4 animate-fade-in-up sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">
-            {categoryLabel ? tagLabel(categoryLabel) : "全部讨论"}
+            {heading}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {categoryLabel
-              ? `本分类共 ${posts.length} 篇帖子`
-              : "社区最新讨论"}
+            {sub}
           </p>
         </div>
         <Button

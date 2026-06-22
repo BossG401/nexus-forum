@@ -60,7 +60,17 @@ export interface OnlineFriend {
 }
 
 // --- Post ---
-export type PostRank = "Challenger" | "Grandmaster" | "Master" | "Diamond" | "Platinum" | "Gold"
+export type PostRank =
+  | "Iron"
+  | "Bronze"
+  | "Silver"
+  | "Gold"
+  | "Platinum"
+  | "Emerald"
+  | "Diamond"
+  | "Master"
+  | "Grandmaster"
+  | "Challenger"
 
 export interface Post {
   id: string

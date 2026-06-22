@@ -91,9 +91,9 @@ export function CreatePostForm() {
           <select
             value={tag}
             onChange={(e) => {
-              const chosen = TAGS.find((t) => t.name === e.target.value)
-              setTag(chosen!.name)
-              setTagAccent(chosen!.accent)
+              const chosen = TAGS.find((t) => t.name === e.target.value) ?? TAGS[0]
+              setTag(chosen.name)
+              setTagAccent(chosen.accent)
             }}
             className={cn(fieldCls, "cursor-pointer appearance-none")}
           >

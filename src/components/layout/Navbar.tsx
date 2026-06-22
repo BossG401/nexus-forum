@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Bell, LogIn, LogOut, Menu, Plus, Search, Settings, User, Zap } from "lucide-react"
+import { LogIn, LogOut, Menu, Plus, Search, Settings, User, Zap } from "lucide-react"
 import { signIn, signOut, useSession } from "next-auth/react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -44,7 +44,7 @@ export function Navbar({ categories, userStats ,unreadCount}: NavbarProps) {
         <div className="flex min-w-0 items-center gap-3">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden text-foreground hover:bg-accent">
+              <Button variant="ghost" size="icon" className="lg:hidden text-foreground hover:bg-accent" aria-label="打开导航菜单">
                 <Menu size={20} />
               </Button>
             </SheetTrigger>
@@ -100,6 +100,7 @@ export function Navbar({ categories, userStats ,unreadCount}: NavbarProps) {
           <Input
             type="search"
             placeholder="搜索讨论…"
+            aria-label="搜索讨论"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             className="h-10 rounded-xl border-border bg-background pl-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/45 focus:ring-primary/20"

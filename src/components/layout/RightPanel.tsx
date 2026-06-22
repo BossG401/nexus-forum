@@ -22,11 +22,23 @@ export function RightPanel({ userStats, className }: RightPanelProps) {
   const totalGames = liveStats.wins + liveStats.losses
   const winPct = totalGames > 0 ? Math.round((liveStats.wins / totalGames) * 100) : 0
 
+  // 清理 setTimeout 的 ref
+  const timersRef = React.useRef<ReturnType<typeof setTimeout>[]>([])
+
+  React.useEffect(() => {
+    // 在 effect 内捕获 ref 当前值，cleanup 闭包使用局部变量（满足 exhaustive-deps）。
+    // timersRef.current 始终是同一数组引用，后续 push 的定时器同样会被清理。
+    const timers = timersRef.current
+    return () => {
+      timers.forEach(clearTimeout)
+    }
+  }, [])
+
   const handleSync = () => {
     if (syncPhase !== "idle") return
     setSyncPhase("syncing")
 
-    setTimeout(() => {
+    const t1 = setTimeout(() => {
       const winRate = Math.floor(Math.random() * 21) + 45
       const wins = Math.round((Math.max(totalGames, 1) * winRate) / 100)
 
@@ -38,8 +50,10 @@ export function RightPanel({ userStats, className }: RightPanelProps) {
         kda: Number.parseFloat((Math.random() * 6 + 2).toFixed(1)),
       })
       setSyncPhase("success")
-      setTimeout(() => setSyncPhase("idle"), 2500)
+      const t2 = setTimeout(() => setSyncPhase("idle"), 2500)
+      timersRef.current.push(t2)
     }, 1200)
+    timersRef.current.push(t1)
   }
 
   if (status === "loading") {

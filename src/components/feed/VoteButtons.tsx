@@ -62,7 +62,9 @@ export function VoteButtons({
     if (status !== "authenticated" || isPending) return
     startTransition(() => {
       addOptimistic({ type })
-      votePost(postId, type).catch(() => {})
+      votePost(postId, type).catch(() => {
+        // 乐观更新失败 → 下次 router.refresh() 会恢复真实状态
+      })
     })
   }
 

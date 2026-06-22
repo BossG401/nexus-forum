@@ -15,7 +15,9 @@ function timeAgo(date: Date): string {
   const weeks = Math.floor(days / 7)
   if (weeks < 4) return `${weeks} 周前`
   const months = Math.floor(days / 30)
-  return `${months} 个月前`
+  if (months < 12) return `${months} 个月前`
+  const years = Math.floor(days / 365)
+  return `${years} 年前`
 }
 
 // ── Prisma User → UI Author shape ──

@@ -59,7 +59,7 @@ export async function markAsRead(notificationId: string): Promise<void> {
   }
 
   await prisma.notification.update({
-    where: { id: notificationId },
+    where: { id: notificationId, userId: session.user.id },
     data: { read: true },
   })
 

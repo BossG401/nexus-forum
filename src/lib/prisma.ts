@@ -5,7 +5,13 @@ import { PrismaPg } from "@prisma/adapter-pg"
 // Neon Postgres 连接字符串：使用 URL 构造器统一设置 sslmode=verify-full，
 // 同时处理 .env 中可能已有的 sslmode 空值（如 "&sslmode="）。
 // verify-full 避免 pg v9 的 SSL 弃用警告（sslmode=require 将被降级为弱安全语义）。
-const _raw = process.env.POSTGRES_PRISMA_URL!
+const _raw = process.env.POSTGRES_PRISMA_URL
+if (!_raw) {
+  throw new Error(
+    "Missing POSTGRES_PRISMA_URL environment variable. " +
+    "Add it to your .env.local file.",
+  )
+}
 const _url = new URL(_raw)
 _url.searchParams.set("sslmode", "verify-full")
 const connectionString = _url.toString()
@@ -37,7 +43,6 @@ const prismaClientSingleton = () => {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var __prisma: undefined | ReturnType<typeof prismaClientSingleton>
 }
 

@@ -10,6 +10,7 @@ export default async function PatchesPage() {
     where: { tag: "#PatchNotes" },
     include: { author: true },
     orderBy: { createdAt: "desc" },
+    take: 50,
   })
 
   const session = await getServerSession(authOptions)

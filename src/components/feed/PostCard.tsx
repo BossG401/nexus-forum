@@ -8,12 +8,16 @@ import type { Post } from "@/lib/types"
 import { VoteButtons } from "./VoteButtons"
 
 const rankStyles: Record<string, string> = {
-  Challenger: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  Grandmaster: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
-  Master: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
-  Diamond: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
-  Platinum: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+  Iron: "bg-stone-500/15 text-stone-700 dark:text-stone-300 border-stone-500/30",
+  Bronze: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30",
+  Silver: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30",
   Gold: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border-yellow-500/30",
+  Platinum: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+  Emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  Diamond: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  Master: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
+  Grandmaster: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  Challenger: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
 }
 
 const tagStyles: Record<string, string> = {
@@ -67,7 +71,7 @@ export function PostCard({ post }: PostCardProps) {
           {post.imageUrl ? (
             <Link href={`/post/${post.id}`} className="mt-4 block overflow-hidden rounded-xl border border-border bg-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={post.imageUrl} alt="" className="max-h-[420px] w-full object-cover" />
+              <img src={post.imageUrl} alt={`帖子配图：${post.title}`} className="max-h-[420px] w-full object-cover" />
             </Link>
           ) : null}
 
