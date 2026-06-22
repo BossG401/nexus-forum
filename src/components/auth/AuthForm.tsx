@@ -133,11 +133,12 @@ export function AuthForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {!isLogin && (
           <div>
-            <label className={labelCls}>
+            <label htmlFor="reg-name" className={labelCls}>
               <User size={14} className="text-muted-foreground" />
               召唤师名称
             </label>
             <input
+              id="reg-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -151,11 +152,12 @@ export function AuthForm() {
         )}
 
         <div>
-          <label className={labelCls}>
+          <label htmlFor="auth-email" className={labelCls}>
             <Mail size={14} className="text-muted-foreground" />
             邮箱
           </label>
           <input
+            id="auth-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -167,11 +169,12 @@ export function AuthForm() {
         </div>
 
         <div>
-          <label className={labelCls}>
+          <label htmlFor="auth-password" className={labelCls}>
             <Lock size={14} className="text-muted-foreground" />
             密码
           </label>
           <input
+            id="auth-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -185,11 +188,12 @@ export function AuthForm() {
 
         {!isLogin && (
           <div>
-            <label className={labelCls}>
+            <label htmlFor="auth-confirm" className={labelCls}>
               <Lock size={14} className="text-muted-foreground" />
               确认密码
             </label>
             <input
+              id="auth-confirm"
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

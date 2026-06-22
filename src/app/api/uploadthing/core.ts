@@ -17,7 +17,7 @@ export const ourFileRouter = {
       }
       return { userId: session.user.id }
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(async ({ file }) => {
       // Return the URL so the client can embed it in the post
       return { url: file.ufsUrl }
     }),
@@ -34,7 +34,7 @@ export const ourFileRouter = {
       }
       return { userId: session.user.id }
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(async ({ file }) => {
       return { url: file.ufsUrl }
     }),
 } satisfies FileRouter

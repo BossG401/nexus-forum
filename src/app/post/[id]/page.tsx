@@ -13,12 +13,16 @@ import { rankLabel, tagLabel } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const rankStyles: Record<string, string> = {
-  Challenger: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  Grandmaster: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
-  Master: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
-  Diamond: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
-  Platinum: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+  Iron: "bg-stone-500/15 text-stone-700 dark:text-stone-300 border-stone-500/30",
+  Bronze: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30",
+  Silver: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30",
   Gold: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border-yellow-500/30",
+  Platinum: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+  Emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  Diamond: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  Master: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
+  Grandmaster: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  Challenger: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
 }
 
 const tagStyles: Record<string, string> = {
@@ -76,6 +80,10 @@ function PostBody({ content }: { content: string }) {
           )
         }
 
+        // 将连续的 "- " 行收集为一组列表项
+        const listItems: string[][] = []
+        let currentList: string[] | null = null
+
         return (
           <div key={blockIndex} className="space-y-2">
             {lines.map((line, lineIndex) => {
@@ -94,11 +102,16 @@ function PostBody({ content }: { content: string }) {
                 )
               }
               if (line.startsWith("- ")) {
-                return (
-                  <li key={lineIndex} className="ml-5 list-disc marker:text-primary">
-                    {line.slice(2)}
-                  </li>
-                )
+                if (!currentList) {
+                  currentList = []
+                  listItems.push(currentList)
+                }
+                currentList.push(line.slice(2))
+                return null // 延迟到列表结束时渲染
+              }
+              // 非列表行：先输出之前积累的列表
+              if (currentList) {
+                currentList = null
               }
               if (line.startsWith("**") && line.endsWith("**")) {
                 return (
@@ -110,6 +123,14 @@ function PostBody({ content }: { content: string }) {
               if (line.trim() === "") return <br key={lineIndex} />
               return <p key={lineIndex}>{line}</p>
             })}
+            {/* 渲染收集到的列表组 */}
+            {listItems.map((items, listIndex) => (
+              <ul key={`list-${listIndex}`} className="ml-5 list-disc space-y-1 marker:text-primary">
+                {items.map((item, itemIndex) => (
+                  <li key={itemIndex}>{item}</li>
+                ))}
+              </ul>
+            ))}
           </div>
         )
       })}
@@ -216,7 +237,11 @@ export default async function PostDetailPage({
                 <MessageCircle size={16} />
                 {post.commentCount} 条评论
               </span>
-              <button className="flex items-center gap-1.5 rounded-full px-2 py-1 transition-colors hover:bg-accent hover:text-foreground">
+              <button
+                type="button"
+                aria-label="分享帖子"
+                className="flex items-center gap-1.5 rounded-full px-2 py-1 transition-colors hover:bg-accent hover:text-foreground"
+              >
                 <ExternalLink size={15} />
                 分享
               </button>

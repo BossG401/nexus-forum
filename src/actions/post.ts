@@ -7,7 +7,14 @@ import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { mapPrismaPost } from "@/lib/mappers"
 import { PAGE_SIZE } from "@/lib/constants"
+import { TAG_LABELS } from "@/lib/labels"
+import { createPostLimiter, checkRateLimit } from "@/lib/rate-limit"
 import type { Post } from "@/lib/types"
+
+const MAX_TITLE_LENGTH = 200
+const MAX_CONTENT_LENGTH = 5000
+const MAX_FULL_CONTENT_LENGTH = 20000
+const VALID_TAG_ACCENTS = ["neon-blue", "neon-purple", "neon-gold"] as const
 
 export async function createPost(formData: FormData) {
   const session = await getServerSession(authOptions)
@@ -26,6 +33,33 @@ export async function createPost(formData: FormData) {
   if (!title?.trim() || !content?.trim() || !tag?.trim()) {
     throw new Error("标题、内容和分类不能为空")
   }
+
+  // 输入验证
+  if (title.trim().length > MAX_TITLE_LENGTH) {
+    throw new Error(`标题不能超过 ${MAX_TITLE_LENGTH} 个字符`)
+  }
+  if (content.trim().length > MAX_CONTENT_LENGTH) {
+    throw new Error(`摘要不能超过 ${MAX_CONTENT_LENGTH} 个字符`)
+  }
+  if (fullContent && fullContent.trim().length > MAX_FULL_CONTENT_LENGTH) {
+    throw new Error(`正文不能超过 ${MAX_FULL_CONTENT_LENGTH} 个字符`)
+  }
+  if (!(tag.trim() in TAG_LABELS)) {
+    throw new Error("无效的分类")
+  }
+  if (!VALID_TAG_ACCENTS.includes(tagAccent as typeof VALID_TAG_ACCENTS[number])) {
+    throw new Error("无效的标签样式")
+  }
+  if (imageUrl) {
+    try {
+      new URL(imageUrl)
+    } catch {
+      throw new Error("无效的图片链接")
+    }
+  }
+
+  // 速率限制：每小时最多 10 篇
+  await checkRateLimit(createPostLimiter, session.user.id, "发帖")
 
   await prisma.post.create({
     data: {

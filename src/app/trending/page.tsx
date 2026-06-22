@@ -31,7 +31,7 @@ export default async function TrendingPage() {
 
   return (
     <div className="max-w-3xl">
-      <Feed posts={posts} />
+      <Feed posts={posts} title="热门讨论" subtitle={`按点赞数排序，共 ${posts.length} 篇`} />
       {posts.length === 0 && (
         <div className="mt-3 rounded-2xl border border-border bg-card p-10 text-center animate-fade-in">
           <Flame size={24} className="mx-auto mb-3 text-primary" />

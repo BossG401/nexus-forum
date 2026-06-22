@@ -30,14 +30,8 @@ export function InfiniteFeed({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const [lastInitialPosts, setLastInitialPosts] = useState(initialPosts)
-  if (initialPosts !== lastInitialPosts) {
-    setLastInitialPosts(initialPosts)
-    setPosts(initialPosts)
-    setCursor(initialCursor)
-    setHasMore(initialHasMore)
-    setError(null)
-  }
+  // 父组件（page.tsx）通过 key={categoryId ?? "all"} 在分类切换时强制 remount，
+  // initialPosts 仅在挂载时注入一次，无需在渲染期同步 prop 变化。
 
   const loadingRef = useRef(false)
 

@@ -5,12 +5,16 @@ import { rankLabel } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const rankStyles: Record<string, string> = {
-  Challenger: "text-amber-600 dark:text-amber-300",
-  Grandmaster: "text-rose-600 dark:text-rose-300",
-  Master: "text-violet-600 dark:text-violet-300",
-  Diamond: "text-sky-600 dark:text-sky-300",
-  Platinum: "text-teal-600 dark:text-teal-300",
+  Iron: "text-stone-600 dark:text-stone-300",
+  Bronze: "text-orange-600 dark:text-orange-300",
+  Silver: "text-slate-600 dark:text-slate-300",
   Gold: "text-yellow-600 dark:text-yellow-300",
+  Platinum: "text-teal-600 dark:text-teal-300",
+  Emerald: "text-emerald-600 dark:text-emerald-300",
+  Diamond: "text-sky-600 dark:text-sky-300",
+  Master: "text-violet-600 dark:text-violet-300",
+  Grandmaster: "text-rose-600 dark:text-rose-300",
+  Challenger: "text-amber-600 dark:text-amber-300",
 }
 
 interface CommentCardProps {
@@ -41,7 +45,11 @@ export function CommentCard({ comment }: CommentCardProps) {
 
         <p className="whitespace-pre-line text-sm leading-6 text-foreground/80">{comment.content}</p>
 
-        <button className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
+        <button
+          type="button"
+          aria-label={`赞同 ${comment.upvotes}`}
+          className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+        >
           <ArrowBigUp size={15} strokeWidth={1.7} />
           {comment.upvotes}
         </button>

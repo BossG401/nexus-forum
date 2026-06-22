@@ -17,6 +17,7 @@ export function CommentInput({ postId }: CommentInputProps) {
   const { data: session, status } = useSession()
   const [value, setValue] = useState("")
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [focused, setFocused] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const router = useRouter()
@@ -24,13 +25,14 @@ export function CommentInput({ postId }: CommentInputProps) {
   const handleSubmit = async () => {
     if (!value.trim() || submitting) return
     setSubmitting(true)
+    setError(null)
 
     try {
       await createComment(postId, value.trim())
       setValue("")
       router.refresh()
     } catch (error) {
-      console.error(error)
+      setError(error instanceof Error ? error.message : "评论发送失败")
     } finally {
       setSubmitting(false)
       inputRef.current?.focus()
@@ -91,6 +93,11 @@ export function CommentInput({ postId }: CommentInputProps) {
       </Avatar>
 
       <div className="flex-1">
+        {error && (
+          <div className="mb-2 flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </div>
+        )}
         <textarea
           ref={inputRef}
           value={value}

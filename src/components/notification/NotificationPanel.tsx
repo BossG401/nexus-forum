@@ -34,16 +34,23 @@ export function NotificationPanel({ unreadCount }: NotificationPanelProps) {
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([])
   const [loading, setLoading] = React.useState(false)
   const [localUnread, setLocalUnread] = React.useState(unreadCount)
-
-  // 每当服务端 prop 变化时同步（Phase 7 layout.tsx revalidatePath 后触发）
-  React.useEffect(() => {
+  const [prevUnreadCount, setPrevUnreadCount] = React.useState(unreadCount)
+  // 服务端 prop 变化时同步本地未读计数（layout.tsx revalidatePath 后传入新值）。
+  // 采用 React 官方推荐的"渲染期按 prev 比较调整 state"模式，避免在 effect 内同步 setState。
+  if (unreadCount !== prevUnreadCount) {
+    setPrevUnreadCount(unreadCount)
     setLocalUnread(unreadCount)
-  }, [unreadCount])
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen)
+    // 在事件处理器中设置 loading，避免在 effect 内同步 setState
+    if (nextOpen) setLoading(true)
+  }
 
   // 打开面板时拉取最新通知
   React.useEffect(() => {
     if (!open) return
-    setLoading(true)
     getNotifications()
       .then(setNotifications)
       .finally(() => setLoading(false))
@@ -73,9 +80,17 @@ export function NotificationPanel({ unreadCount }: NotificationPanelProps) {
 
   // ── 全部已读 ──
   const handleMarkAllAsRead = async () => {
+    const previousUnread = localUnread
+    const previousNotifications = notifications
     setLocalUnread(0)
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-    await markAllAsRead()
+    try {
+      await markAllAsRead()
+    } catch {
+      // 失败回滚
+      setLocalUnread(previousUnread)
+      setNotifications(previousNotifications)
+    }
   }
 
   const hasUnread = localUnread > 0
@@ -87,6 +102,7 @@ export function NotificationPanel({ unreadCount }: NotificationPanelProps) {
         variant="ghost"
         size="icon"
         className="relative h-10 w-10 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
+        aria-label="通知"
         onClick={() => signIn()}
       >
         <Bell size={18} />
@@ -101,12 +117,13 @@ export function NotificationPanel({ unreadCount }: NotificationPanelProps) {
 
   // ── 已登录：完整下拉面板 ──
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu open={open} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
           className="relative h-10 w-10 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
+          aria-label={`通知${hasUnread ? `（${localUnread} 条未读）` : ""}`}
         >
           <Bell size={18} />
           {hasUnread && (
